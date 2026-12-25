@@ -22,6 +22,7 @@ export function Sidebar({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     "Billing & POS": true,
     "Customers CRM": true,
+    "WhatsApp CRM": true,
   });
 
   const visibleItems = SIDEBAR_NAV_ITEMS.filter((item) =>

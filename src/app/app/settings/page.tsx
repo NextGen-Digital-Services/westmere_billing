@@ -112,20 +112,30 @@ export default function SettingsPage() {
 
           {tab === "whatsapp" && (
             <div className="space-y-4">
-              <div className="p-3 rounded bg-[#F7F0DE] border border-[#E4CE96] text-xs text-[#8A6719]">
-                Demo Mode — Meta WhatsApp Cloud API calls are simulated locally. Enter credentials below to test connection states.
+              <div className="p-3 rounded bg-[#F7F0DE] border border-[#E4CE96] text-xs text-[#8A6719] space-y-1">
+                <p>
+                  <strong>Meta WhatsApp Cloud API Setup:</strong> Real API routes are connected at{" "}
+                  <code className="font-mono bg-white/70 px-1 rounded">/api/whatsapp/send</code>,{" "}
+                  <code className="font-mono bg-white/70 px-1 rounded">/api/whatsapp/test</code>, and{" "}
+                  <code className="font-mono bg-white/70 px-1 rounded">/api/whatsapp/webhook</code>.
+                </p>
+                <p>
+                  Set <code className="font-mono bg-white/70 px-1 rounded">WHATSAPP_ACCESS_TOKEN</code> in{" "}
+                  <code className="font-mono bg-white/70 px-1 rounded">.env.local</code> and Vercel Environment Variables to switch from Demo Mode to Live sending.
+                </p>
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <Input label="Phone Number ID" value={settingsForm.whatsappConfig.phoneNumberId} onChange={(e) => setSettingsForm({ ...settingsForm, whatsappConfig: { ...settingsForm.whatsappConfig, phoneNumberId: e.target.value } })} />
-                <Input label="Business Account ID" value={settingsForm.whatsappConfig.businessAccountId} onChange={(e) => setSettingsForm({ ...settingsForm, whatsappConfig: { ...settingsForm.whatsappConfig, businessAccountId: e.target.value } })} />
-                <Input label="Access Token (Masked)" type="password" value={settingsForm.whatsappConfig.accessTokenMasked} onChange={(e) => setSettingsForm({ ...settingsForm, whatsappConfig: { ...settingsForm.whatsappConfig, accessTokenMasked: e.target.value } })} />
+                <Input label="Business Account ID (WABA)" value={settingsForm.whatsappConfig.businessAccountId} onChange={(e) => setSettingsForm({ ...settingsForm, whatsappConfig: { ...settingsForm.whatsappConfig, businessAccountId: e.target.value } })} />
+                <Input label="Access Token Status (Use .env)" value={settingsForm.whatsappConfig.accessTokenMasked} onChange={(e) => setSettingsForm({ ...settingsForm, whatsappConfig: { ...settingsForm.whatsappConfig, accessTokenMasked: e.target.value } })} />
                 <Input label="Webhook Verify Token" value={settingsForm.whatsappConfig.webhookVerifyToken} onChange={(e) => setSettingsForm({ ...settingsForm, whatsappConfig: { ...settingsForm.whatsappConfig, webhookVerifyToken: e.target.value } })} />
                 <Input label="Email Sender Name (Simulated)" value={settingsForm.emailConfig.senderName} onChange={(e) => setSettingsForm({ ...settingsForm, emailConfig: { ...settingsForm.emailConfig, senderName: e.target.value } })} />
                 <Input label="Email Sender Address" value={settingsForm.emailConfig.senderEmail} onChange={(e) => setSettingsForm({ ...settingsForm, emailConfig: { ...settingsForm.emailConfig, senderEmail: e.target.value } })} />
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={testWa}><Wifi className="w-3.5 h-3.5" /> Test Connection</Button>
                 <Button onClick={saveSettings}>Save API Config</Button>
+                <Button variant="gold" onClick={() => router.push("/app/whatsapp/chat")}>Open WhatsApp Chat</Button>
               </div>
             </div>
           )}

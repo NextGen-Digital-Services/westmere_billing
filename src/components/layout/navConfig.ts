@@ -83,6 +83,7 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
     icon: MessageSquare,
     module: "whatsapp",
     children: [
+      { label: "WhatsApp Chat", href: "/app/whatsapp/chat", module: "whatsapp" },
       { label: "Message Templates", href: "/app/whatsapp/templates", module: "whatsapp" },
       { label: "Campaigns", href: "/app/whatsapp/campaigns", module: "whatsapp" },
       { label: "Automations", href: "/app/whatsapp/automations", module: "whatsapp" },

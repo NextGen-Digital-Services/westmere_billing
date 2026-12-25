@@ -406,38 +406,165 @@ export const whatsappService = {
     }));
   },
 
-  async testConnection(): Promise<{ ok: boolean; latencyMs: number; message: string }> {
-    await simulateDelay(250, 420);
-    const { companyId, settings } = requireActiveTenant();
-    const ok =
-      settings.whatsappConfig.phoneNumberId.trim().length >= 8 &&
-      settings.whatsappConfig.businessAccountId.trim().length >= 8;
+  async getServerConfig(): Promise<{
+    businessName: string;
+    senderNumber: string;
+    senderDigits: string;
+    businessAccountId: string;
+    phoneNumberId: string;
+    graphApiVersion: string;
+    webhookConfigured: boolean;
+    defaultReceivers: string[];
+    mode: "live" | "demo";
+    hasRealToken: boolean;
+  }> {
+    const res = await fetch("/api/whatsapp/config", { cache: "no-store" });
+    if (!res.ok) throw new Error("Failed to load WhatsApp server config.");
+    const data = await res.json();
+    return data.config;
+  },
+
+  async sendDirectChat(params: {
+    recipients: string[];
+    type?: "text" | "template";
+    message?: string;
+    templateName?: string;
+    languageCode?: string;
+    templateParameters?: string[];
+  }): Promise<{
+    ok: boolean;
+    mode: "live" | "demo";
+    senderNumber: string;
+    businessName: string;
+    successCount: number;
+    failedCount: number;
+    results: Array<{
+      toPhone: string;
+      toDigits: string;
+      ok: boolean;
+      mode: "live" | "demo";
+      status: "Sent" | "Failed";
+      externalMessageId: string;
+      error?: string;
+    }>;
+  }> {
+    const { companyId, user } = requireActiveTenant();
+    const res = await fetch("/api/whatsapp/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    const data = await res.json();
+    if (!res.ok && !Array.isArray(data.results)) {
+      throw new Error(data.error || "Failed to send WhatsApp message.");
+    }
+
     const now = new Date().toISOString();
-    useDemoStore.getState().updateDb((db) => ({
-      settings: db.settings.map((s) =>
-        s.companyId === companyId
-          ? {
-              ...s,
-              whatsappConfig: {
-                ...s.whatsappConfig,
-                connected: ok,
-                lastTestedAt: now,
-              },
-            }
-          : s
-      ),
+    const results = (data.results ?? []) as Array<{
+      toPhone: string;
+      toDigits: string;
+      ok: boolean;
+      mode: "live" | "demo";
+      status: "Sent" | "Failed";
+      externalMessageId: string;
+      error?: string;
+    }>;
+
+    const newMessages: WhatsAppMessage[] = results.map((r) => ({
+      id: generateId("wa"),
+      companyId,
+      externalMessageId: r.externalMessageId,
+      customerId: `direct_${r.toDigits}`,
+      customerName: r.toPhone,
+      toPhone: r.toPhone,
+      templateName:
+        params.type === "template"
+          ? params.templateName || "Template"
+          : "Direct Chat",
+      renderedBody:
+        params.type === "template"
+          ? `[Template: ${params.templateName}] ${(params.templateParameters || []).join(" | ")}`
+          : params.message || "",
+      status: r.status,
+      errorReason: r.error,
+      sentAt: now,
     }));
-    return ok
-      ? {
-          ok: true,
-          latencyMs: 142,
-          message: "Simulated Meta Graph API handshake succeeded (v21.0).",
-        }
-      : {
-          ok: false,
-          latencyMs: 95,
-          message: "Phone Number ID or Business Account ID is invalid.",
-        };
+
+    if (newMessages.length > 0) {
+      useDemoStore.getState().updateDb((db) => ({
+        whatsappMessages: [...newMessages, ...db.whatsappMessages],
+        auditLogs: [
+          createAuditEntry({
+            companyId,
+            actorUserId: user.id,
+            actorName: user.name,
+            actorRole: user.roleName,
+            action: "WHATSAPP_CHAT_SENT",
+            entityType: "WhatsAppMessage",
+            entityId: newMessages[0].id,
+            afterSummary: `${data.mode.toUpperCase()} → ${newMessages.length} receiver(s), ${data.successCount} sent`,
+          }),
+          ...db.auditLogs,
+        ],
+      }));
+    }
+
+    return data;
+  },
+
+  async testConnection(): Promise<{
+    ok: boolean;
+    latencyMs: number;
+    message: string;
+    mode?: "live" | "demo";
+    senderNumber?: string;
+    businessName?: string;
+  }> {
+    const { companyId, settings } = requireActiveTenant();
+    const started = Date.now();
+    try {
+      const res = await fetch("/api/whatsapp/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phoneNumberId: settings.whatsappConfig.phoneNumberId,
+          businessAccountId: settings.whatsappConfig.businessAccountId,
+        }),
+      });
+      const data = await res.json();
+      const now = new Date().toISOString();
+      useDemoStore.getState().updateDb((db) => ({
+        settings: db.settings.map((s) =>
+          s.companyId === companyId
+            ? {
+                ...s,
+                whatsappConfig: {
+                  ...s.whatsappConfig,
+                  connected: Boolean(data.ok),
+                  lastTestedAt: now,
+                },
+              }
+            : s
+        ),
+      }));
+      return {
+        ok: Boolean(data.ok),
+        latencyMs: data.latencyMs ?? Date.now() - started,
+        message: data.message || (data.ok ? "Connected" : "Connection failed"),
+        mode: data.mode,
+        senderNumber: data.senderNumber,
+        businessName: data.businessName,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        latencyMs: Date.now() - started,
+        message:
+          err instanceof Error
+            ? err.message
+            : "Failed to contact /api/whatsapp/test",
+      };
+    }
   },
 
   /** Internal helper called by invoiceService/loyaltyService when events happen */

@@ -125,10 +125,10 @@ export function createDefaultSettingsForCompany(
     },
     whatsappConfig: {
       connected: true,
-      phoneNumberId: "109842215490112",
-      businessAccountId: "288491004512900",
-      accessTokenMasked: "EAAG••••••••••••••demo9X2",
-      webhookVerifyToken: "westmere_demo_verify_2026",
+      phoneNumberId: "1420877017785223",
+      businessAccountId: "1196988869436189",
+      accessTokenMasked: "Set in .env (WHATSAPP_ACCESS_TOKEN)",
+      webhookVerifyToken: "nzxtgen_whatsapp_verify_2026",
       lastTestedAt: makeDateISO(1),
     },
     emailConfig: {
